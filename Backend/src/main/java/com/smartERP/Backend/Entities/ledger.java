@@ -1,6 +1,6 @@
 package com.smartERP.Backend.Entities;
 
-import com.smartERP.Backend.Entities.voucher;
+import com.smartERP.Backend.Entities.Voucher;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 
-public class ledger {
+public class Ledger {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,7 +30,7 @@ public class ledger {
     private double balance;
 
     @OneToMany(mappedBy = "ledger", cascade = CascadeType.ALL)
-    private List<voucher> vouchers;
+    private List<Voucher> vouchers;
 
     public enum AccountType {
         ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE

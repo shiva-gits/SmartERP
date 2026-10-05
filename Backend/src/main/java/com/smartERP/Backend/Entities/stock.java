@@ -11,7 +11,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 
-public class stock {
+public class Stock {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

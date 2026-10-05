@@ -1,6 +1,6 @@
 package com.smartERP.Backend.Entities;
 
-import com.smartERP.Backend.Entities.ledger;
+import com.smartERP.Backend.Entities.Ledger;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 
-public class voucher {
+public class Voucher {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,7 +35,7 @@ public class voucher {
     private String description;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ledger_id", nullable = false)
-    private ledger ledger;
+    private Ledger ledger;
 
     public enum VoucherType {
         PAYMENT, RECEIPT, JOURNAL
