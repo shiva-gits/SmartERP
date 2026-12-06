@@ -19,18 +19,26 @@ public class LedgerService {
         this.ledgerRepository = ledgerRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<LedgerDTO.LedgerResponse> getAllLedgers() {
-        return ledgerRepository.findAll().stream()
+        return ledgerRepository.findAll()
+                .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public LedgerDTO.LedgerResponse getLedgerById(Long id) {
+        return mapToResponse(getLedgerEntity(id));
+    }
+
     public LedgerDTO.LedgerResponse createLedger(LedgerDTO.LedgerRequest ledgerRequest) {
-        if (ledgerRepository.existsByAccountName(ledgerRequest.accountName())) {
-            throw new IllegalArgumentException("Account not found under the name: " + ledgerRequest.accountName());
+        String normalizedName = ledgerRequest.accountName().trim();
+        if (ledgerRepository.existsByAccountName(normalizedName)) {
+            throw new IllegalArgumentException("Ledger already exists under the name: " + normalizedName);
         }
         Ledger ledger = Ledger.builder()
-                .accountName(ledgerRequest.accountName())
+                .accountName(normalizedName)
                 .accountType(ledgerRequest.accountType())
                 .balance(ledgerRequest.balance())
                 .build();
@@ -38,6 +46,27 @@ public class LedgerService {
         return mapToResponse(ledgerRepository.save(ledger));
     }
 
+    public LedgerDTO.LedgerResponse updateLedger(Long id, LedgerDTO.LedgerRequest ledgerRequest) {
+        Ledger ledger = getLedgerEntity(id);
+        String normalizedName = ledgerRequest.accountName().trim();
+
+        if (ledgerRepository.existsByAccountNameAndIdNot(normalizedName, id)) {
+            throw new IllegalArgumentException("Ledger already exists under the name: " + normalizedName);
+        }
+
+        ledger.setAccountName(normalizedName);
+        ledger.setAccountType(ledgerRequest.accountType());
+        ledger.setBalance(ledgerRequest.balance());
+
+        return mapToResponse(ledgerRepository.save(ledger));
+    }
+
+    public void deleteLedger(Long id) {
+        Ledger ledger = getLedgerEntity(id);
+        ledgerRepository.delete(ledger);
+    }
+
+    @Transactional(readOnly = true)
     public Ledger getLedgerEntity(Long id) {
         return ledgerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No Ledger is present with the Id: " + id));

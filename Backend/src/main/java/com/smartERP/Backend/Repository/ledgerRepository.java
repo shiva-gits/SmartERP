@@ -12,4 +12,6 @@ public interface LedgerRepository extends JpaRepository<Ledger, Long> {
 
     boolean existsByAccountName(String accountName);
 
+    boolean existsByAccountNameAndIdNot(String accountName, long id);
+
 }

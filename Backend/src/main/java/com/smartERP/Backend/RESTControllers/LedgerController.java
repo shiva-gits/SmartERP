@@ -24,8 +24,25 @@ public class LedgerController {
         return ResponseEntity.ok(ledgerService.getAllLedgers());
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<LedgerDTO.LedgerResponse> getLedgerByID(@PathVariable Long id) {
+        return ResponseEntity.ok(ledgerService.getLedgerById(id));
+    }
+
     @PostMapping
     public ResponseEntity<LedgerDTO.LedgerResponse> createLedger(@Valid @RequestBody LedgerDTO.LedgerRequest request) {
         return new ResponseEntity<>(ledgerService.createLedger(request), HttpStatus.CREATED);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<LedgerDTO.LedgerResponse> updateLEdger(@PathVariable Long id,
+            @Valid @RequestBody LedgerDTO.LedgerRequest request) {
+        return ResponseEntity.ok(ledgerService.updateLedger(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteLedger(@PathVariable Long id) {
+        ledgerService.deleteLedger(id);
+        return ResponseEntity.noContent().build();
     }
 }
