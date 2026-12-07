@@ -20,6 +20,21 @@ public class Stock {
     @Column(name = "item_name", nullable = false)
     private String itemName;
 
+    @Column(name = "sku", unique = true, length = 50)
+    private String sku;
+
+    @Column(name = "hsn_code", unique = true, length = 20)
+    private String hsnCode;
+
+    @Column(name = "unit", nullable = false, length = 20)
+    private String unit;
+
+    @Column(name = "purchase_price", nullable = false)
+    private double purchasePrice;
+
+    @Column(name = "selling_price", nullable = false)
+    private double sellingPrice;
+
     @Column(nullable = false)
     private Integer quantity;
 
@@ -28,4 +43,7 @@ public class Stock {
 
     @Column(name = "reorder_level", nullable = false)
     private Integer reorderLevel;
+
+    @Column(name = "gst_rate", nullable = false)
+    private double gstRate;
 }

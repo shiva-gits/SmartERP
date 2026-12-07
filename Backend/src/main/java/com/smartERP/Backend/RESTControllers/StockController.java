@@ -3,6 +3,7 @@ package com.smartERP.Backend.RESTControllers;
 import com.smartERP.Backend.DTOs.StockDTO;
 import com.smartERP.Backend.Services.StockService;
 import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/stocks")
+@RequestMapping("/api/stock")
 public class StockController {
     private final StockService stockService;
 
@@ -28,9 +29,15 @@ public class StockController {
         return new ResponseEntity<>(stockService.createStockItem(request), HttpStatus.CREATED);
     }
 
-    @PatchMapping("/{id}/quantity")
-    public ResponseEntity<StockDTO.StockResponse> updateQuantity(@PathVariable Long id,
-            @RequestParam Integer additionalQuantity) {
-        return ResponseEntity.ok(stockService.updateQuantity(id, additionalQuantity));
+    @PutMapping("/{id}")
+    public ResponseEntity<StockDTO.StockResponse> updateStock(@PathVariable Long id,
+            @Valid @RequestBody StockDTO.StockRequest stockRequest) {
+        return ResponseEntity.ok(stockService.updateStock(id, stockRequest));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteStock(@PathVariable Long id) {
+        stockService.deleteStock(id);
+        return ResponseEntity.noContent().build();
     }
 }

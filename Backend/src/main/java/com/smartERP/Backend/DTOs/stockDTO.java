@@ -4,22 +4,36 @@ import jakarta.validation.constraints.*;
 
 public class StockDTO {
         public record StockRequest(
-                        @NotBlank(message = "item name cannot be empty!") String itemName,
+                        @NotBlank(message = "Item name is required!") String itemName, String sku, String hsnCode,
 
-                        @NotNull(message = "quantity is required") @Min(value = 0, message = "quantity cannot be negative!") Integer quantity,
+                        @NotBlank(message = "Unit is requireed!") String unit,
 
-                        @NotNull(message = "unit price is required!") @Positive(message = "unit price cannot be negative!") Double unitPrice,
+                        @NotNull(message = "Unit price is required!") @PositiveOrZero(message = "Unit price cannot be negative!") Double unitPrice,
+
+                        @NotNull(message = "Purchase price is required!") @PositiveOrZero(message = "Purchase price cannot be negative!") Double purchasePrice,
+
+                        @NotNull(message = "Selling price is required!") @PositiveOrZero(message = "Selling price cannot be negative!") Double sellingPrice,
+
+                        @NotNull(message = "GST rate is required!") @PositiveOrZero(message = "GST rate cannot be negative!") Double gstRate,
+
+                        @NotNull(message = "Quantity is required") @Min(value = 0, message = "quantity cannot be negative!") Integer quantity,
 
                         @Min(value = 0, message = "reorder level cannot be negative!") Integer reorderLevel
 
         ) {
         }
 
-        public record StockResponse (
+        public record StockResponse(
                         Long id,
                         String itemName,
-                        Integer quantity,
+                        String sku,
+                        String hsnCode,
+                        String unit,
                         Double unitPrice,
-                        Integer reorderLevel) {
+                        Double purchasePrice,
+                        Double sellingPrice,
+                        Integer quantity,
+                        Integer reorderLevel,
+                        Double gstRate) {
         }
 }

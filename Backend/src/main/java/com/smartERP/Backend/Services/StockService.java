@@ -19,37 +19,105 @@ public class StockService {
         this.stockRepository = stockRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<StockDTO.StockResponse> getAllStockItems() {
-        return stockRepository.findAll().stream()
+        return stockRepository.findAll()
+                .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     public StockDTO.StockResponse createStockItem(StockDTO.StockRequest stockRequest) {
+        String normalizedName = stockRequest.itemName().trim();
+        if (stockRepository.existsByItemName(normalizedName)) {
+            throw new IllegalArgumentException("Stock item already exists under the name: " + normalizedName);
+        }
+
+        String normalizedSku = stockRequest.sku();
+        if (normalizedSku != null && stockRepository.existsBySku(normalizedSku)) {
+            throw new IllegalArgumentException("Stock item already exists with SKU: " + normalizedSku);
+        }
+
         Stock stock = Stock.builder()
-                .itemName(stockRequest.itemName())
+                .itemName(normalizedName)
+                .sku(normalizedSku)
+                .hsnCode(stockRequest.hsnCode())
+                .unit(stockRequest.unit().trim().toUpperCase())
+                .purchasePrice(stockRequest.purchasePrice())
+                .sellingPrice(stockRequest.sellingPrice())
                 .quantity(stockRequest.quantity())
                 .unitPrice(stockRequest.unitPrice())
                 .reorderLevel(stockRequest.reorderLevel())
+                .gstRate(stockRequest.gstRate())
                 .build();
 
         return mapToResponse(stockRepository.save(stock));
     }
 
-    public StockDTO.StockResponse updateQuantity(Long id, Integer additionalQuantity) {
-        Stock stock = stockRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Stock not found with the Id: " + id));
+    public StockDTO.StockResponse updateStock(Long id, StockDTO.StockRequest stockRequest) {
+        Stock stock = getStockEntity(id);
+        String normalizedName = stockRequest.itemName().trim();
 
-        stock.setQuantity(stock.getQuantity() + additionalQuantity);
+        if (stockRepository.existsByItemNameIdNot(normalizedName, id)) {
+            throw new IllegalArgumentException("Stock item already exists under the name: " + normalizedName);
+        }
+
+        String normalizedSku = stockRequest.sku();
+        if (normalizedSku != null && stockRepository.existsBySkuAndIdNot(normalizedSku, id)) {
+            throw new IllegalArgumentException("Stock item already exists with SKU: " + normalizedSku);
+        }
+
+        stock.setItemName(normalizedName);
+        stock.setSku(normalizedSku);
+        stock.setHsnCode(stockRequest.hsnCode());
+        stock.setUnit(stockRequest.unit().trim().toUpperCase());
+        stock.setUnitPrice(stockRequest.unitPrice());
+        stock.setPurchasePrice(stockRequest.purchasePrice());
+        stock.setSellingPrice(stockRequest.sellingPrice());
+        stock.setQuantity(stockRequest.quantity());
+        stock.setReorderLevel(stockRequest.reorderLevel());
+        stock.setGstRate(stockRequest.gstRate());
+
         return mapToResponse(stockRepository.save(stock));
     }
 
+    public void deleteStock(Long id) {
+        Stock stock = getStockEntity(id);
+        stockRepository.delete(stock);
+    }
+
+    public void adjustQuantity(Long id, int delta) {
+        Stock stock = getStockEntity(id);
+        int updatedQty = stock.getQuantity() + delta;
+        if (updatedQty < 0) {
+            throw new IllegalArgumentException(
+                    "Insufficient stock for item: ' " + stock.getItemName() + " '. Available: " + stock.getQuantity());
+        }
+
+        stock.setQuantity(updatedQty);
+        stockRepository.save(stock);
+    }
+
+    @Transactional(readOnly = true)
+    public Stock getStockEntity(Long id) {
+        return stockRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No Stock item is present with the ID: " + id));
+    }
+
+    @Transactional(readOnly = true)
     public StockDTO.StockResponse mapToResponse(Stock stock) {
         return new StockDTO.StockResponse(
                 stock.getId(),
                 stock.getItemName(),
-                stock.getQuantity(),
+                stock.getSku(),
+                stock.getHsnCode(),
+                stock.getUnit(),
                 stock.getUnitPrice(),
-                stock.getReorderLevel());
+                stock.getPurchasePrice(),
+                stock.getSellingPrice(),
+                stock.getQuantity(),
+                stock.getReorderLevel(),
+                stock.getGstRate());
     }
+
 }
