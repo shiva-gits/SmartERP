@@ -37,8 +37,23 @@ public class Voucher {
     @JoinColumn(name = "ledger_id", nullable = false)
     private Ledger ledger;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stock_id")
+    private Stock stock;
+
+    private Integer quantity;
+
+    private Double rate;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.transactionDate == null) {
+            this.transactionDate = LocalDateTime.now();
+        }
+    }
+
     public enum VoucherType {
-        PAYMENT, RECEIPT, JOURNAL
+        PAYMENT, RECEIPT, JOURNAL, SALES, PURCHASE
     }
 
 }
