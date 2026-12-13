@@ -58,7 +58,7 @@ public class StockService {
         Stock stock = getStockEntity(id);
         String normalizedName = stockRequest.itemName().trim();
 
-        if (stockRepository.existsByItemNameIdNot(normalizedName, id)) {
+        if (stockRepository.existsByItemNameAndIdNot(normalizedName, id)) {
             throw new IllegalArgumentException("Stock item already exists under the name: " + normalizedName);
         }
 

@@ -10,7 +10,7 @@ import java.util.List;
 public interface StockRepository extends JpaRepository<Stock, Long> {
     List<Stock> findByQuantityLessThanEqual(Integer reorderLevel);
 
-    boolean existsByItemNameIdNot(String itemName, Long id);
+    boolean existsByItemNameAndIdNot(String itemName, Long id);
 
     boolean existsByItemName(String itemName);
 
