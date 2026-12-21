@@ -1,0 +1,64 @@
+
+
+SmartERP Project Architecture
+
+
++-----------------------------------------------------------------------------------+
+|                         FRONTEND (React.js / Vite)                              |
+|  Login -> /companies (Select / Create / Alter / Delete, max 5) -> /gateway        |
+|  Modules: Masters | Transactions | Inventory | Accounting | Banking | GST |       |
+|           Reports | Administration                                                |
++-----------------------------------------+-----------------------------------------+
+                                          |  HTTP + Bearer JWT (CORS via CorsConfig)
+                                          v
++-----------------------------------------------------------------------------------+
+|                      SPRING SECURITY & INFRASTRUCTURE                             |
+|  SecurityConfig (Stateless) ---> JwtAuthenticationFilter ---> JwtService (JJWT)   |
+|  GlobalExceptionHandler (@RestControllerAdvice -> 400 / 404 / 500 JSON)         |
++-----------------------------------------+-----------------------------------------+
+                                          |
+                                          v
++-----------------------------------------------------------------------------------+
+|                         REST CONTROLLERS LAYER                                    |
+|  AuthController     (/api/auth/**)       | CompanyController  (/api/companies)   |
+|  GatewayController  (/api/gateway)       | LedgerController   (/api/ledgers)     |
+|  StockController    (/api/stock)         | VoucherController  (/api/vouchers)    |
+|  ReportController   (/api/reports)       |                                       |
++-----------------------------------------+-----------------------------------------+
+                                          |  DTO Records (Request / Response)
+                                          v
++-----------------------------------------------------------------------------------+
+|                           SERVICES LAYER (@Service)                               |
+|  AuthService (BCrypt + JWT)              | CompanyService (Max 5, Select/Alter)  |
+|  LedgerService / StockService            | VoucherService (Stock + Ledger sync)  |
+|  ReportService (@Transactional readOnly) |                                       |
++-----------------------------------------+-----------------------------------------+
+                                          |
+                                          v
++-----------------------------------------------------------------------------------+
+|                         REPOSITORIES (Spring Data JPA)                          |
+|  UserRepository | CompanyRepository | LedgerRepository | StockRepository |      |
+|  VoucherRepository                                                                |
++-----------------------------------------+-----------------------------------------+
+                                          |  JPA / Hibernate (DDL)
+                                          v
++-----------------------------------------------------------------------------------+
+|                         POSTGRESQL DATABASE                                       |
+|  users  --(1:N, max 5)-->  companies  --(1:N target)-->  ledger, stock, vouchers |
++-----------------------------------------------------------------------------------+
+
+
+2. Entity Relationship & Multi-Company Scoping
+
+User (id, username, email [unique], passwordHash, role, active)
+  │
+  └── 1 : N (enforced max 5 per user)
+        │
+        ▼
+      Company (id, owner_id -> User, name, gstNumber, financialYear,
+               address, state, contactInfo, selected)
+        │
+        ├── [Planned / Next Scoping Step: company_id FK]
+        │     ├── Ledger   (accountName, accountType, balance)
+        │     ├── Stock    (itemName, sku, hsnCode, unit, prices, quantity, reorderLevel, gstRate)
+        │     └── Voucher  (voucherType: PURCHASE|SALES|PAYMENT|RECEIPT|JOURNAL, amount, quantity, rate)

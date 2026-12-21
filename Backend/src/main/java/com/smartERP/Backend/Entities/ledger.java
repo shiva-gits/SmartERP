@@ -32,6 +32,10 @@ public class Ledger {
     @OneToMany(mappedBy = "ledger", cascade = CascadeType.ALL)
     private List<Voucher> vouchers;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
+
     public enum AccountType {
         ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
     }

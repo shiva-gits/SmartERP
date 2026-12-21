@@ -1,6 +1,7 @@
 package com.smartERP.Backend.Repository;
 
 import com.smartERP.Backend.Entities.Ledger;
+import com.smartERP.Backend.Entities.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -13,5 +14,9 @@ public interface LedgerRepository extends JpaRepository<Ledger, Long> {
     boolean existsByAccountName(String accountName);
 
     boolean existsByAccountNameAndIdNot(String accountName, long id);
+
+    Optional<Company> findByCompanyIdOrderByIdAsc(long companyId);
+
+    Optional<Company> existsByCompanyIdAndAccountNameIgnoreCase(long companyId, String accountName);
 
 }
