@@ -1,6 +1,5 @@
 package com.smartERP.Backend.Repository;
 
-import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.Entities.Voucher;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +19,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
 
     boolean existsByVoucherNumber(String voucherNumber);
 
-    Optional<Company> findByCompanyIdOrderByIdAsc(long companyId);
+    List<Voucher> findByCompanyIdOrderByIdAsc(long companyId);
+
+    Optional<Voucher> findByIdAndCompanyId(long id, long companyId);
 
 }

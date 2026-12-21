@@ -1,7 +1,9 @@
 package com.smartERP.Backend.Services;
 
 import com.smartERP.Backend.Entities.Ledger;
+import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.DTOs.LedgerDTO;
+import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Repository.LedgerRepository;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -14,9 +16,11 @@ import java.util.List;
 public class LedgerService {
 
     private final LedgerRepository ledgerRepository;
+    private final CompanyService companyService;
 
-    public LedgerService(LedgerRepository ledgerRepository) {
+    public LedgerService(LedgerRepository ledgerRepository, CompanyService companyService) {
         this.ledgerRepository = ledgerRepository;
+        this.companyService = companyService;
     }
 
     @Transactional(readOnly = true)
@@ -79,6 +83,13 @@ public class LedgerService {
                 ledger.getAccountType(),
                 ledger.getBalance());
 
+    }
+
+    private Company resolveCompany(long userId, Long requestedCompanyId) {
+        if (requestedCompanyId != null) {
+            return companyService.getOwnedCompanyEntity(userId, requestedCompanyId);
+        }
+        return companyService.getSelectedCompanyEntity(userId);
     }
 
 }

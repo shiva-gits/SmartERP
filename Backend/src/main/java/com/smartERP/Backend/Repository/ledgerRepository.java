@@ -1,11 +1,11 @@
 package com.smartERP.Backend.Repository;
 
 import com.smartERP.Backend.Entities.Ledger;
-import com.smartERP.Backend.Entities.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface LedgerRepository extends JpaRepository<Ledger, Long> {
@@ -15,8 +15,12 @@ public interface LedgerRepository extends JpaRepository<Ledger, Long> {
 
     boolean existsByAccountNameAndIdNot(String accountName, long id);
 
-    Optional<Company> findByCompanyIdOrderByIdAsc(long companyId);
+    List<Ledger> findByCompanyIdOrderByIdAsc(long companyId);
 
-    Optional<Company> existsByCompanyIdAndAccountNameIgnoreCase(long companyId, String accountName);
+    Optional<Ledger> findByCompanyIdAndId(long id, long companyId);
+
+    boolean existsByCompanyIdAndAccountNameIgnoreCase(long companyId, String accountName);
+
+    boolean existsByCompanyIdAndAccountNameIgnoreCaseIdNot(long companyId, String accountName, long id);
 
 }

@@ -2,6 +2,8 @@ package com.smartERP.Backend.Services;
 
 import com.smartERP.Backend.DTOs.StockDTO;
 import com.smartERP.Backend.Entities.Stock;
+import com.smartERP.Backend.Entities.Company;
+import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.StockRepository;
 import org.springframework.stereotype.Service;
@@ -14,9 +16,11 @@ import java.util.List;
 public class StockService {
 
     private final StockRepository stockRepository;
+    private final CompanyService companyService;
 
-    public StockService(StockRepository stockRepository) {
+    public StockService(StockRepository stockRepository, CompanyService companyService) {
         this.stockRepository = stockRepository;
+        this.companyService = companyService;
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +122,14 @@ public class StockService {
                 stock.getQuantity(),
                 stock.getReorderLevel(),
                 stock.getGstRate());
+    }
+
+    private Company resolveCompany(long userId, Long requestedCompanyId) {
+        if (requestedCompanyId != null) {
+            return companyService.getOwnedCompanyEntity(userId, requestedCompanyId);
+
+        }
+        return companyService.getSelectedCompanyEntity(userId);
     }
 
 }

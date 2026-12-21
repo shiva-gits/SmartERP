@@ -4,6 +4,8 @@ import com.smartERP.Backend.DTOs.VoucherDTO;
 import com.smartERP.Backend.Entities.Ledger;
 import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Entities.Voucher;
+import com.smartERP.Backend.Entities.Company;
+import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.LedgerRepository;
@@ -23,16 +25,19 @@ public class VoucherService {
     private final LedgerService ledgerService;
     private final LedgerRepository ledgerRepository;
     private final StockService stockService;
+    private final CompanyService companyService;
 
     public VoucherService(
             VoucherRepository voucherRepository,
             LedgerService ledgerService,
             LedgerRepository ledgerRepository,
-            StockService stockService) {
+            StockService stockService,
+            CompanyService companyService) {
         this.voucherRepository = voucherRepository;
         this.ledgerService = ledgerService;
         this.ledgerRepository = ledgerRepository;
         this.stockService = stockService;
+        this.companyService = companyService;
     }
 
     @Transactional(readOnly = true)
@@ -177,5 +182,12 @@ public class VoucherService {
         };
         String shortId = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return prefix + "-" + shortId;
+    }
+
+    private Company resolveCompany(long userId, Long requestedCompanyId) {
+        if (requestedCompanyId != null) {
+            return companyService.getOwnedCompanyEntity(userId, requestedCompanyId);
+        }
+        return companyService.getSelectedCompanyEntity(userId);
     }
 }

@@ -1,6 +1,5 @@
 package com.smartERP.Backend.Repository;
 
-import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.Entities.Stock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -20,8 +19,12 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
 
     boolean existsBySkuAndIdNot(String sku, Long id);
 
-    Optional<Company> findByCompanyIdOrderByIdAsc(long companyId);
+    List<Stock> findByCompanyIdOrderByIdAsc(long companyId);
 
-    Optional<Company> existsByCompanyIdAnditemNameIgnoreCase(long companyId, String itemName);
+    Optional<Stock> findByIdAndCompanyId(long companyId, long id);
+
+    boolean existsByCompanyIdAndSkuIgnoreCase(long companyId, String sku);
+
+    boolean existsByCompanyIdAndSkuIgnoreCaseIdNot(long companyId, String sku, long id);
 
 }
