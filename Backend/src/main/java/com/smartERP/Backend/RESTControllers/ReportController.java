@@ -1,6 +1,5 @@
 package com.smartERP.Backend.RESTControllers;
 
-import com.smartERP.Backend.DTOs.LedgerDTO;
 import com.smartERP.Backend.DTOs.StockDTO;
 import com.smartERP.Backend.Services.ReportService;
 import org.springframework.http.ResponseEntity;

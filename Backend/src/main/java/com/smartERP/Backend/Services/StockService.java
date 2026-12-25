@@ -3,7 +3,6 @@ package com.smartERP.Backend.Services;
 import com.smartERP.Backend.DTOs.StockDTO;
 import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Entities.Company;
-import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.StockRepository;
 import org.springframework.stereotype.Service;
@@ -24,8 +23,9 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockDTO.StockResponse> getAllStockItems() {
-        return stockRepository.findAll()
+    public List<StockDTO.StockResponse> getAllStockItems(long user, Long companyId) {
+        Company company = resolveCompany(user, companyId);
+        return stockRepository.findByCompanyIdOrderByIdAsc(company.getId())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

@@ -1,11 +1,13 @@
 package com.smartERP.Backend.RESTControllers;
 
 import com.smartERP.Backend.DTOs.StockDTO;
+import com.smartERP.Backend.Entities.User;
 import com.smartERP.Backend.Services.StockService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,8 +22,9 @@ public class StockController {
     }
 
     @GetMapping
-    public ResponseEntity<List<StockDTO.StockResponse>> getAllStockItems() {
-        return ResponseEntity.ok(stockService.getAllStockItems());
+    public ResponseEntity<List<StockDTO.StockResponse>> getAllStockItems(@AuthenticationPrincipal User user,
+            @RequestParam(required = false) Long companyId) {
+        return ResponseEntity.ok(stockService.getAllStockItems(user.getId(), companyId));
     }
 
     @PostMapping

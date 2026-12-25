@@ -21,14 +21,15 @@ public class LedgerController {
         this.ledgerService = ledgerService;
     }
 
-    @GetMapping
-    public ResponseEntity<List<LedgerDTO.LedgerResponse>> getAllLedgers() {
-        return ResponseEntity.ok(ledgerService.getAllLedgers());
-    }
-
     @GetMapping("/{id}")
     public ResponseEntity<LedgerDTO.LedgerResponse> getLedgerByID(@PathVariable Long id) {
         return ResponseEntity.ok(ledgerService.getLedgerById(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<LedgerDTO.LedgerResponse>> list(@AuthenticationPrincipal User user,
+            @RequestParam(required = false) Long companyId) {
+        return ResponseEntity.ok(ledgerService.getAllLedgers(user.getId(), companyId));
     }
 
     @PostMapping

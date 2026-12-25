@@ -5,7 +5,6 @@ import com.smartERP.Backend.Entities.Ledger;
 import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Entities.Voucher;
 import com.smartERP.Backend.Entities.Company;
-import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.LedgerRepository;
@@ -41,8 +40,9 @@ public class VoucherService {
     }
 
     @Transactional(readOnly = true)
-    public List<VoucherDTO.VoucherResponse> getAllVouchers() {
-        return voucherRepository.findAll()
+    public List<VoucherDTO.VoucherResponse> getAllVouchers(long user, Long companyId) {
+        Company company = resolveCompany(user, companyId);
+        return voucherRepository.findByCompanyIdOrderByIdAsc(company.getId())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

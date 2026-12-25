@@ -3,7 +3,6 @@ package com.smartERP.Backend.Services;
 import com.smartERP.Backend.Entities.User;
 import com.smartERP.Backend.Entities.User.Role;
 import com.smartERP.Backend.DTOs.AuthDTO;
-import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.UserRepository;
 import com.smartERP.Backend.Security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;

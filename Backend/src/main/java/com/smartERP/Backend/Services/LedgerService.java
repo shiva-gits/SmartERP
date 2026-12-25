@@ -3,7 +3,6 @@ package com.smartERP.Backend.Services;
 import com.smartERP.Backend.Entities.Ledger;
 import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.DTOs.LedgerDTO;
-import com.smartERP.Backend.Services.CompanyService;
 import com.smartERP.Backend.Repository.LedgerRepository;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -24,8 +23,9 @@ public class LedgerService {
     }
 
     @Transactional(readOnly = true)
-    public List<LedgerDTO.LedgerResponse> getAllLedgers() {
-        return ledgerRepository.findAll()
+    public List<LedgerDTO.LedgerResponse> getAllLedgers(long userId, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
+        return ledgerRepository.findByCompanyIdOrderByIdAsc(company.getId())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
