@@ -2,6 +2,8 @@ package com.smartERP.Backend.Repository;
 
 import com.smartERP.Backend.Entities.Ledger;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -13,7 +15,18 @@ public interface LedgerRepository extends JpaRepository<Ledger, Long> {
 
     boolean existsByAccountName(String accountName);
 
-    boolean existsByAccountNameAndIdNot(String accountName, long id);
+    // boolean existsByAccountNameIgnoreCaseAndIdNot(String accountName, long id);
+
+    @Query("""
+            SELECT COUNT(l) > 0 FROM Ledger l
+            WHERE l.company.id = :companyId
+              AND LOWER(l.accountName) = LOWER(:accountName)
+              AND l.id <> :id
+            """)
+    boolean existsDuplicateAccountNameInCompany(
+            @Param("companyId") long companyId,
+            @Param("accountName") String accountName,
+            @Param("id") long id);
 
     List<Ledger> findByCompanyIdOrderByIdAsc(long companyId);
 
@@ -21,6 +34,7 @@ public interface LedgerRepository extends JpaRepository<Ledger, Long> {
 
     boolean existsByCompanyIdAndAccountNameIgnoreCase(long companyId, String accountName);
 
-    boolean existsByCompanyIdAndAccountNameIgnoreCaseIdNot(long companyId, String accountName, long id);
+    // boolean existsByCompanyIdAndAccountNameIgnoreCaseIdNot(long companyId, String
+    // accountName, long id);
 
 }

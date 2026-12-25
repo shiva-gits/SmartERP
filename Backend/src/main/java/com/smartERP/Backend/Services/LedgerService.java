@@ -50,11 +50,13 @@ public class LedgerService {
         return mapToResponse(ledgerRepository.save(ledger));
     }
 
-    public LedgerDTO.LedgerResponse updateLedger(Long id, LedgerDTO.LedgerRequest ledgerRequest) {
+    public LedgerDTO.LedgerResponse updateLedger(Long id, LedgerDTO.LedgerRequest ledgerRequest, Long userId,
+            Long companyId) {
         Ledger ledger = getLedgerEntity(id);
         String normalizedName = ledgerRequest.accountName().trim();
+        Company company = resolveCompany(userId, companyId);
 
-        if (ledgerRepository.existsByAccountNameAndIdNot(normalizedName, id)) {
+        if (ledgerRepository.existsDuplicateAccountNameInCompany(id, normalizedName, company.getId())) {
             throw new IllegalArgumentException("Ledger already exists under the name: " + normalizedName);
         }
 

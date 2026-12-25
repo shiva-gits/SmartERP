@@ -39,8 +39,9 @@ public class LedgerController {
 
     @PutMapping("/{id}")
     public ResponseEntity<LedgerDTO.LedgerResponse> updateLEdger(@PathVariable Long id,
-            @Valid @RequestBody LedgerDTO.LedgerRequest request) {
-        return ResponseEntity.ok(ledgerService.updateLedger(id, request));
+            @Valid @RequestBody LedgerDTO.LedgerRequest request, @RequestParam Long userId,
+            @RequestParam Long companyId) {
+        return ResponseEntity.ok(ledgerService.updateLedger(id, request, userId, companyId));
     }
 
     @DeleteMapping("/{id}")

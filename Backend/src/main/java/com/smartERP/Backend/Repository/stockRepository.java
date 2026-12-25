@@ -2,6 +2,8 @@ package com.smartERP.Backend.Repository;
 
 import com.smartERP.Backend.Entities.Stock;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -25,6 +27,18 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
 
     boolean existsByCompanyIdAndSkuIgnoreCase(long companyId, String sku);
 
-    boolean existsByCompanyIdAndSkuIgnoreCaseIdNot(long companyId, String sku, long id);
+    // boolean existsByCompanyIdAndSkuIgnoreCaseIdNot(long companyId, String sku,
+    // long id);
+
+    @Query("""
+            SELECT COUNT(s) > 0 FROM Stock s
+            WHERE s.company.id = :companyId
+              AND LOWER(s.sku) = LOWER(:sku)
+              AND s.id <> :id
+            """)
+    boolean existsDuplicateSkuInCompany(
+            @Param("companyId") long companyId,
+            @Param("sku") String sku,
+            @Param("id") long id);
 
 }
