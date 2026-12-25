@@ -67,12 +67,12 @@ public class CompanyService {
         Company company = getOwnedCompanyEntity(ownerId, companyId);
 
         String cleanName = request.name().trim();
-        if (comapanyRepository.existsByOwnerIdAndNameIgnoreCaseAndIdNot(companyId, ownerId, cleanName)) {
+        if (comapanyRepository.existsDuplicateNameInOwner(ownerId, cleanName, companyId)) {
             throw new IllegalArgumentException("A Company with this name already exists: " + cleanName);
         }
 
         company.setName(cleanName);
-        company.setGstNumber(normalizeNullable(request.gstNumber().trim()));
+        company.setGstNumber(normalizeNullable(request.gstNumber()));
         company.setFinancialYear(request.financialYear().trim());
         company.setAddress(request.address().trim());
         company.setState(request.state().trim());

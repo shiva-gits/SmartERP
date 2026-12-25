@@ -33,9 +33,9 @@ public class CompanyController {
     }
 
     @PutMapping("/{companyId}")
-    public ResponseEntity<CompanyDTO.CompanyResponse> alert(@AuthenticationPrincipal User user,
-            @PathVariable long companyId) {
-        return ResponseEntity.ok(companyService.selectCompany(user.getId(), companyId));
+    public ResponseEntity<CompanyDTO.CompanyResponse> alter(@AuthenticationPrincipal User user,
+            @PathVariable long companyId, @Valid @RequestBody CompanyDTO.CompanyRequest request) {
+        return ResponseEntity.ok(companyService.alterCompany(user.getId(), companyId, request));
     }
 
     @PostMapping("/{companyId}/select")

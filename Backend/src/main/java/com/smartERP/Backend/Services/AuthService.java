@@ -65,7 +65,7 @@ public class AuthService {
                 saved.getRole(),
                 "/companies",
                 LocalDateTime.now(),
-                "REgistration successful. Proceed to Company Selection.");
+                "Registration successful. Proceed to Company Selection.");
     }
 
     @Transactional(readOnly = true)
