@@ -1,25 +1,24 @@
 package com.smartERP.Backend.Entities;
 
-import com.smartERP.Backend.Entities.Voucher;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.util.List;
 
 @Entity
-@Table(name = "ledger")
+@Table(name = "ledger", uniqueConstraints = @UniqueConstraint(columnNames = { "company_id", "account_name" }))
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class Ledger {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(name = "account_name", nullable = false, unique = true)
+    @Column(name = "account_name", nullable = false)
     private String accountName;
 
     @Enumerated(EnumType.STRING)

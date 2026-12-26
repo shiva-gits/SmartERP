@@ -1,25 +1,24 @@
 package com.smartERP.Backend.Entities;
 
-import com.smartERP.Backend.Entities.Ledger;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "vouchers")
+@Table(name = "vouchers", uniqueConstraints = @UniqueConstraint(columnNames = { "company_id", "voucher_number" }))
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class Voucher {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(name = "voucher_number", nullable = false, unique = true)
+    @Column(name = "voucher_number", nullable = false, length = 60)
     private String voucherNumber;
 
     @Enumerated(EnumType.STRING)
@@ -33,6 +32,7 @@ public class Voucher {
     private LocalDateTime transactionDate;
 
     private String description;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ledger_id", nullable = false)
     private Ledger ledger;
@@ -59,5 +59,4 @@ public class Voucher {
     public enum VoucherType {
         PAYMENT, RECEIPT, JOURNAL, SALES, PURCHASE
     }
-
 }

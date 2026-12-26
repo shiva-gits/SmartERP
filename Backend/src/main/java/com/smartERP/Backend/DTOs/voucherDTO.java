@@ -11,27 +11,22 @@ public class VoucherDTO {
     public record VoucherRequest(
             String voucherNumber,
 
-            @NotNull(message = "Voucher type (PAYMENT, RECEIPT, JOURNAL, SALES, or PURCHASE) is required!")
-            VoucherType voucherType,
+            @NotNull(message = "Voucher type (PAYMENT, RECEIPT, JOURNAL, SALES, or PURCHASE) is required!") VoucherType voucherType,
 
-            @NotNull(message = "Ledger ID is required!")
-            Long ledgerId,
+            @NotNull(message = "Ledger ID is required!") Long ledgerId,
 
             Long stockId,
 
-            @Positive(message = "Quantity must be greater than zero!")
-            Integer quantity,
+            @Positive(message = "Quantity must be greater than zero!") Integer quantity,
 
-            @PositiveOrZero(message = "Rate cannot be negative!")
-            Double rate,
+            @PositiveOrZero(message = "Rate cannot be negative!") Double rate,
 
-            @PositiveOrZero(message = "Amount cannot be negative!")
-            Double amount,
+            @PositiveOrZero(message = "Amount cannot be negative!") Double amount,
 
             LocalDateTime transactionDate,
 
-            String description
-    ) {}
+            String description) {
+    }
 
     @Getter
     @Setter
@@ -40,6 +35,7 @@ public class VoucherDTO {
     @Builder
     public static class VoucherResponse {
         private long id;
+        private long companyId;
         private String voucherNumber;
         private VoucherType voucherType;
         private long ledgerId;

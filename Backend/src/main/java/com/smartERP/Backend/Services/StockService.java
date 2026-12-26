@@ -1,8 +1,8 @@
 package com.smartERP.Backend.Services;
 
 import com.smartERP.Backend.DTOs.StockDTO;
-import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Entities.Company;
+import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.StockRepository;
 import org.springframework.stereotype.Service;
@@ -23,88 +23,109 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockDTO.StockResponse> getAllStockItems(long user, Long companyId) {
-        Company company = resolveCompany(user, companyId);
+    public List<StockDTO.StockResponse> getAllStockItems(long userId, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
         return stockRepository.findByCompanyIdOrderByIdAsc(company.getId())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
-    public StockDTO.StockResponse createStockItem(StockDTO.StockRequest stockRequest) {
-        String normalizedName = stockRequest.itemName().trim();
-        if (stockRepository.existsByItemName(normalizedName)) {
+    @Transactional(readOnly = true)
+    public StockDTO.StockResponse getStockById(long userId, Long id, Long companyId) {
+        return mapToResponse(getOwnedStockEntity(userId, id, companyId));
+    }
+
+    public StockDTO.StockResponse createStockItem(long userId, Long companyId, StockDTO.StockRequest request) {
+        Company company = resolveCompany(userId, companyId);
+        String normalizedName = request.itemName().trim();
+        String normalizedSku = normalizeOptionalUpper(request.sku());
+        String normalizedHsn = normalizeOptionalUpper(request.hsnCode());
+        Integer reorderLevel = request.reorderLevel() != null ? request.reorderLevel() : 0;
+
+        if (stockRepository.existsByCompanyIdAndItemNameIgnoreCase(company.getId(), normalizedName)) {
             throw new IllegalArgumentException("Stock item already exists under the name: " + normalizedName);
         }
-
-        String normalizedSku = stockRequest.sku();
-        if (normalizedSku != null && stockRepository.existsBySku(normalizedSku)) {
+        if (normalizedSku != null
+                && stockRepository.existsByCompanyIdAndSkuIgnoreCase(company.getId(), normalizedSku)) {
             throw new IllegalArgumentException("Stock item already exists with SKU: " + normalizedSku);
+        }
+        if (normalizedHsn != null
+                && stockRepository.existsByCompanyIdAndHsnCodeIgnoreCase(company.getId(), normalizedHsn)) {
+            throw new IllegalArgumentException("Stock item already exists with HSN code: " + normalizedHsn);
         }
 
         Stock stock = Stock.builder()
+                .company(company)
                 .itemName(normalizedName)
                 .sku(normalizedSku)
-                .hsnCode(stockRequest.hsnCode())
-                .unit(stockRequest.unit().trim().toUpperCase())
-                .purchasePrice(stockRequest.purchasePrice())
-                .sellingPrice(stockRequest.sellingPrice())
-                .quantity(stockRequest.quantity())
-                .unitPrice(stockRequest.unitPrice())
-                .reorderLevel(stockRequest.reorderLevel())
-                .gstRate(stockRequest.gstRate())
+                .hsnCode(normalizedHsn)
+                .unit(request.unit().trim().toUpperCase())
+                .purchasePrice(request.purchasePrice())
+                .sellingPrice(request.sellingPrice())
+                .quantity(request.quantity())
+                .unitPrice(request.unitPrice())
+                .reorderLevel(reorderLevel)
+                .gstRate(request.gstRate())
                 .build();
 
         return mapToResponse(stockRepository.save(stock));
     }
 
-    public StockDTO.StockResponse updateStock(Long id, StockDTO.StockRequest stockRequest) {
-        Stock stock = getStockEntity(id);
-        String normalizedName = stockRequest.itemName().trim();
+    public StockDTO.StockResponse updateStock(long userId, Long id, Long companyId, StockDTO.StockRequest request) {
+        Company company = resolveCompany(userId, companyId);
+        Stock stock = stockRepository.findByCompanyIdAndId(company.getId(), id)
+                .orElseThrow(() -> new ResourceNotFoundException("No Stock item is present with the ID: " + id));
 
-        if (stockRepository.existsByItemNameAndIdNot(normalizedName, id)) {
+        String normalizedName = request.itemName().trim();
+        String normalizedSku = normalizeOptionalUpper(request.sku());
+        String normalizedHsn = normalizeOptionalUpper(request.hsnCode());
+        Integer reorderLevel = request.reorderLevel() != null ? request.reorderLevel() : 0;
+
+        if (stockRepository.existsDuplicateItemNameInCompany(company.getId(), normalizedName, id)) {
             throw new IllegalArgumentException("Stock item already exists under the name: " + normalizedName);
         }
-
-        String normalizedSku = stockRequest.sku();
-        if (normalizedSku != null && stockRepository.existsBySkuAndIdNot(normalizedSku, id)) {
+        if (normalizedSku != null && stockRepository.existsDuplicateSkuInCompany(company.getId(), normalizedSku, id)) {
             throw new IllegalArgumentException("Stock item already exists with SKU: " + normalizedSku);
+        }
+        if (normalizedHsn != null && stockRepository.existsDuplicateHsnInCompany(company.getId(), normalizedHsn, id)) {
+            throw new IllegalArgumentException("Stock item already exists with HSN code: " + normalizedHsn);
         }
 
         stock.setItemName(normalizedName);
         stock.setSku(normalizedSku);
-        stock.setHsnCode(stockRequest.hsnCode());
-        stock.setUnit(stockRequest.unit().trim().toUpperCase());
-        stock.setUnitPrice(stockRequest.unitPrice());
-        stock.setPurchasePrice(stockRequest.purchasePrice());
-        stock.setSellingPrice(stockRequest.sellingPrice());
-        stock.setQuantity(stockRequest.quantity());
-        stock.setReorderLevel(stockRequest.reorderLevel());
-        stock.setGstRate(stockRequest.gstRate());
+        stock.setHsnCode(normalizedHsn);
+        stock.setUnit(request.unit().trim().toUpperCase());
+        stock.setUnitPrice(request.unitPrice());
+        stock.setPurchasePrice(request.purchasePrice());
+        stock.setSellingPrice(request.sellingPrice());
+        stock.setQuantity(request.quantity());
+        stock.setReorderLevel(reorderLevel);
+        stock.setGstRate(request.gstRate());
 
         return mapToResponse(stockRepository.save(stock));
     }
 
-    public void deleteStock(Long id) {
-        Stock stock = getStockEntity(id);
+    public void deleteStock(long userId, Long id, Long companyId) {
+        Stock stock = getOwnedStockEntity(userId, id, companyId);
         stockRepository.delete(stock);
     }
 
-    public void adjustQuantity(Long id, int delta) {
-        Stock stock = getStockEntity(id);
+    public void adjustQuantity(long userId, Long id, Long companyId, int delta) {
+        Stock stock = getOwnedStockEntity(userId, id, companyId);
         int updatedQty = stock.getQuantity() + delta;
         if (updatedQty < 0) {
             throw new IllegalArgumentException(
-                    "Insufficient stock for item: ' " + stock.getItemName() + " '. Available: " + stock.getQuantity());
+                    "Insufficient stock for item: '" + stock.getItemName() + "'. Available: " + stock.getQuantity());
         }
-
         stock.setQuantity(updatedQty);
         stockRepository.save(stock);
     }
 
     @Transactional(readOnly = true)
-    public Stock getStockEntity(Long id) {
-        return stockRepository.findById(id)
+    public Stock getOwnedStockEntity(long userId, Long id, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
+        return stockRepository.findByCompanyIdAndId(company.getId(), id)
                 .orElseThrow(() -> new ResourceNotFoundException("No Stock item is present with the ID: " + id));
     }
 
@@ -112,6 +133,7 @@ public class StockService {
     public StockDTO.StockResponse mapToResponse(Stock stock) {
         return new StockDTO.StockResponse(
                 stock.getId(),
+                stock.getCompany().getId(),
                 stock.getItemName(),
                 stock.getSku(),
                 stock.getHsnCode(),
@@ -124,12 +146,17 @@ public class StockService {
                 stock.getGstRate());
     }
 
+    private String normalizeOptionalUpper(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim().toUpperCase();
+    }
+
     private Company resolveCompany(long userId, Long requestedCompanyId) {
         if (requestedCompanyId != null) {
             return companyService.getOwnedCompanyEntity(userId, requestedCompanyId);
-
         }
         return companyService.getSelectedCompanyEntity(userId);
     }
-
 }

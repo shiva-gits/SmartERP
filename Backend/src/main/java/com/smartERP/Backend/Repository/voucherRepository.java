@@ -11,16 +11,15 @@ import java.util.Optional;
 @Repository
 public interface VoucherRepository extends JpaRepository<Voucher, Long> {
 
-    List<Voucher> findByLedgerId(Long ledgerId);
-
-    List<Voucher> findByVoucherType(VoucherType voucherType);
-
-    List<Voucher> findByStockId(Long stockId);
-
-    boolean existsByVoucherNumber(String voucherNumber);
-
     List<Voucher> findByCompanyIdOrderByIdAsc(long companyId);
 
     Optional<Voucher> findByIdAndCompanyId(long id, long companyId);
 
+    List<Voucher> findByCompanyIdAndLedgerId(long companyId, Long ledgerId);
+
+    List<Voucher> findByCompanyIdAndVoucherType(long companyId, VoucherType voucherType);
+
+    List<Voucher> findByCompanyIdAndStockId(long companyId, Long stockId);
+
+    boolean existsByCompanyIdAndVoucherNumber(long companyId, String voucherNumber);
 }

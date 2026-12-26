@@ -1,10 +1,10 @@
 package com.smartERP.Backend.Services;
 
 import com.smartERP.Backend.DTOs.VoucherDTO;
+import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.Entities.Ledger;
 import com.smartERP.Backend.Entities.Stock;
 import com.smartERP.Backend.Entities.Voucher;
-import com.smartERP.Backend.Entities.Company;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.LedgerRepository;
@@ -40,8 +40,8 @@ public class VoucherService {
     }
 
     @Transactional(readOnly = true)
-    public List<VoucherDTO.VoucherResponse> getAllVouchers(long user, Long companyId) {
-        Company company = resolveCompany(user, companyId);
+    public List<VoucherDTO.VoucherResponse> getAllVouchers(long userId, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
         return voucherRepository.findByCompanyIdOrderByIdAsc(company.getId())
                 .stream()
                 .map(this::mapToResponse)
@@ -49,17 +49,21 @@ public class VoucherService {
     }
 
     @Transactional(readOnly = true)
-    public VoucherDTO.VoucherResponse getVoucherById(Long id) {
-        Voucher voucher = voucherRepository.findById(id)
+    public VoucherDTO.VoucherResponse getVoucherById(long userId, Long id, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
+        Voucher voucher = voucherRepository.findByIdAndCompanyId(id, company.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No Voucher is present with the Id: " + id));
         return mapToResponse(voucher);
     }
 
-    public VoucherDTO.VoucherResponse createVoucher(VoucherDTO.VoucherRequest request) {
-        Ledger ledger = ledgerService.getLedgerEntity(request.ledgerId());
+    public VoucherDTO.VoucherResponse createVoucher(long userId, Long companyId, VoucherDTO.VoucherRequest request) {
+        Company company = resolveCompany(userId, companyId);
+        Long targetCompanyId = company.getId();
+
+        Ledger ledger = ledgerService.getOwnedLedgerEntity(userId, request.ledgerId(), targetCompanyId);
 
         String voucherNumber = resolveVoucherNumber(request.voucherNumber(), request.voucherType());
-        if (voucherRepository.existsByVoucherNumber(voucherNumber)) {
+        if (voucherRepository.existsByCompanyIdAndVoucherNumber(targetCompanyId, voucherNumber)) {
             throw new IllegalArgumentException("Voucher already exists with number: " + voucherNumber);
         }
 
@@ -96,9 +100,9 @@ public class VoucherService {
                     throw new IllegalArgumentException(
                             "Stock ID and positive quantity are required for SALES voucher.");
                 }
-                stock = stockService.getStockEntity(request.stockId());
-                stockService.adjustQuantity(stock.getId(), -qty);
-                stock = stockService.getStockEntity(stock.getId());
+                stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
+                stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, -qty);
+                stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
 
                 effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getSellingPrice();
                 finalAmount = (request.amount() != null && request.amount() > 0)
@@ -111,9 +115,9 @@ public class VoucherService {
                     throw new IllegalArgumentException(
                             "Stock ID and positive quantity are required for PURCHASE voucher.");
                 }
-                stock = stockService.getStockEntity(request.stockId());
-                stockService.adjustQuantity(stock.getId(), qty);
-                stock = stockService.getStockEntity(stock.getId());
+                stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
+                stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, qty);
+                stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
 
                 effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getPurchasePrice();
                 finalAmount = (request.amount() != null && request.amount() > 0)
@@ -136,6 +140,7 @@ public class VoucherService {
                 : null;
 
         Voucher voucher = Voucher.builder()
+                .company(company)
                 .voucherNumber(voucherNumber)
                 .voucherType(request.voucherType())
                 .amount(finalAmount)
@@ -152,21 +157,23 @@ public class VoucherService {
 
     public VoucherDTO.VoucherResponse mapToResponse(Voucher voucher) {
         Stock voucherStock = voucher.getStock();
-        return new VoucherDTO.VoucherResponse(
-                voucher.getId(),
-                voucher.getVoucherNumber(),
-                voucher.getVoucherType(),
-                voucher.getLedger().getId(),
-                voucher.getLedger().getAccountName(),
-                voucherStock != null ? voucherStock.getId() : null,
-                voucherStock != null ? voucherStock.getItemName() : null,
-                voucher.getQuantity(),
-                voucher.getRate(),
-                voucherStock != null ? voucherStock.getQuantity() : null,
-                voucher.getAmount(),
-                voucher.getLedger().getBalance(),
-                voucher.getTransactionDate(),
-                voucher.getDescription());
+        return VoucherDTO.VoucherResponse.builder()
+                .id(voucher.getId())
+                .companyId(voucher.getCompany().getId())
+                .voucherNumber(voucher.getVoucherNumber())
+                .voucherType(voucher.getVoucherType())
+                .ledgerId(voucher.getLedger().getId())
+                .ledgerAccountName(voucher.getLedger().getAccountName())
+                .stockId(voucherStock != null ? voucherStock.getId() : null)
+                .stockItemName(voucherStock != null ? voucherStock.getItemName() : null)
+                .quantity(voucher.getQuantity())
+                .rate(voucher.getRate())
+                .updatedStockQuantity(voucherStock != null ? voucherStock.getQuantity() : null)
+                .amount(voucher.getAmount())
+                .updatedLedgerBalance(voucher.getLedger().getBalance())
+                .transactionDate(voucher.getTransactionDate())
+                .description(voucher.getDescription())
+                .build();
     }
 
     private String resolveVoucherNumber(String providedNumber, VoucherType type) {

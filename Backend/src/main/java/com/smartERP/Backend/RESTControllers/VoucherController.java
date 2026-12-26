@@ -22,19 +22,27 @@ public class VoucherController {
     }
 
     @GetMapping
-    public ResponseEntity<List<VoucherDTO.VoucherResponse>> getAllVouchers(@AuthenticationPrincipal User user,
+    public ResponseEntity<List<VoucherDTO.VoucherResponse>> getAllVouchers(
+            @AuthenticationPrincipal User user,
             @RequestParam(required = false) Long companyId) {
         return ResponseEntity.ok(voucherService.getAllVouchers(user.getId(), companyId));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<VoucherDTO.VoucherResponse> getVoucherById(@PathVariable Long id) {
-        return ResponseEntity.ok(voucherService.getVoucherById(id));
+    public ResponseEntity<VoucherDTO.VoucherResponse> getVoucherById(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId) {
+        return ResponseEntity.ok(voucherService.getVoucherById(user.getId(), id, companyId));
     }
 
     @PostMapping
     public ResponseEntity<VoucherDTO.VoucherResponse> createVoucher(
+            @AuthenticationPrincipal User user,
+            @RequestParam(required = false) Long companyId,
             @Valid @RequestBody VoucherDTO.VoucherRequest request) {
-        return new ResponseEntity<>(voucherService.createVoucher(request), HttpStatus.CREATED);
+        return new ResponseEntity<>(
+                voucherService.createVoucher(user.getId(), companyId, request),
+                HttpStatus.CREATED);
     }
 }

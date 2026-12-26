@@ -6,8 +6,8 @@ import com.smartERP.Backend.Services.LedgerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -21,32 +21,46 @@ public class LedgerController {
         this.ledgerService = ledgerService;
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<LedgerDTO.LedgerResponse> getLedgerByID(@PathVariable Long id) {
-        return ResponseEntity.ok(ledgerService.getLedgerById(id));
-    }
-
     @GetMapping
-    public ResponseEntity<List<LedgerDTO.LedgerResponse>> list(@AuthenticationPrincipal User user,
+    public ResponseEntity<List<LedgerDTO.LedgerResponse>> list(
+            @AuthenticationPrincipal User user,
             @RequestParam(required = false) Long companyId) {
         return ResponseEntity.ok(ledgerService.getAllLedgers(user.getId(), companyId));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<LedgerDTO.LedgerResponse> getById(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId) {
+        return ResponseEntity.ok(ledgerService.getLedgerById(user.getId(), id, companyId));
+    }
+
     @PostMapping
-    public ResponseEntity<LedgerDTO.LedgerResponse> createLedger(@Valid @RequestBody LedgerDTO.LedgerRequest request) {
-        return new ResponseEntity<>(ledgerService.createLedger(request), HttpStatus.CREATED);
+    public ResponseEntity<LedgerDTO.LedgerResponse> create(
+            @AuthenticationPrincipal User user,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody LedgerDTO.LedgerRequest request) {
+        return new ResponseEntity<>(
+                ledgerService.createLedger(user.getId(), companyId, request),
+                HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<LedgerDTO.LedgerResponse> updateLEdger(@PathVariable Long id,
-            @Valid @RequestBody LedgerDTO.LedgerRequest request, @RequestParam Long userId,
-            @RequestParam Long companyId) {
-        return ResponseEntity.ok(ledgerService.updateLedger(id, request, userId, companyId));
+    public ResponseEntity<LedgerDTO.LedgerResponse> update(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody LedgerDTO.LedgerRequest request) {
+        return ResponseEntity.ok(ledgerService.updateLedger(user.getId(), id, companyId, request));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteLedger(@PathVariable Long id) {
-        ledgerService.deleteLedger(id);
+    public ResponseEntity<Void> delete(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId) {
+        ledgerService.deleteLedger(user.getId(), id, companyId);
         return ResponseEntity.noContent().build();
     }
 }

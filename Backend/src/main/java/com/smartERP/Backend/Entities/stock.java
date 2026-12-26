@@ -4,13 +4,15 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "stcok")
+@Table(name = "stock", uniqueConstraints = {
+        @UniqueConstraint(columnNames = { "company_id", "sku" }),
+        @UniqueConstraint(columnNames = { "company_id", "hsn_code" })
+})
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class Stock {
 
     @Id
@@ -20,10 +22,10 @@ public class Stock {
     @Column(name = "item_name", nullable = false)
     private String itemName;
 
-    @Column(name = "sku", unique = true, length = 50)
+    @Column(name = "sku", length = 50)
     private String sku;
 
-    @Column(name = "hsn_code", unique = true, length = 20)
+    @Column(name = "hsn_code", length = 20)
     private String hsnCode;
 
     @Column(name = "unit", nullable = false, length = 20)

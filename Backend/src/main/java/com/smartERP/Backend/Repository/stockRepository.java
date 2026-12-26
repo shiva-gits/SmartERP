@@ -11,24 +11,29 @@ import java.util.Optional;
 
 @Repository
 public interface StockRepository extends JpaRepository<Stock, Long> {
-    List<Stock> findByQuantityLessThanEqual(Integer reorderLevel);
-
-    boolean existsByItemNameAndIdNot(String itemName, Long id);
-
-    boolean existsByItemName(String itemName);
-
-    boolean existsBySku(String sku);
-
-    boolean existsBySkuAndIdNot(String sku, Long id);
 
     List<Stock> findByCompanyIdOrderByIdAsc(long companyId);
 
-    Optional<Stock> findByIdAndCompanyId(long companyId, long id);
+    Optional<Stock> findByCompanyIdAndId(long companyId, long id);
+
+    List<Stock> findByCompanyIdAndQuantityLessThanEqual(long companyId, Integer reorderLevel);
+
+    boolean existsByCompanyIdAndItemNameIgnoreCase(long companyId, String itemName);
 
     boolean existsByCompanyIdAndSkuIgnoreCase(long companyId, String sku);
 
-    // boolean existsByCompanyIdAndSkuIgnoreCaseIdNot(long companyId, String sku,
-    // long id);
+    boolean existsByCompanyIdAndHsnCodeIgnoreCase(long companyId, String hsnCode);
+
+    @Query("""
+            SELECT COUNT(s) > 0 FROM Stock s
+            WHERE s.company.id = :companyId
+              AND LOWER(s.itemName) = LOWER(:itemName)
+              AND s.id <> :id
+            """)
+    boolean existsDuplicateItemNameInCompany(
+            @Param("companyId") long companyId,
+            @Param("itemName") String itemName,
+            @Param("id") long id);
 
     @Query("""
             SELECT COUNT(s) > 0 FROM Stock s
@@ -41,4 +46,14 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
             @Param("sku") String sku,
             @Param("id") long id);
 
+    @Query("""
+            SELECT COUNT(s) > 0 FROM Stock s
+            WHERE s.company.id = :companyId
+              AND LOWER(s.hsnCode) = LOWER(:hsnCode)
+              AND s.id <> :id
+            """)
+    boolean existsDuplicateHsnInCompany(
+            @Param("companyId") long companyId,
+            @Param("hsnCode") String hsnCode,
+            @Param("id") long id);
 }
