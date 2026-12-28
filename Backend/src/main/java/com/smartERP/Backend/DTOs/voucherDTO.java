@@ -1,5 +1,6 @@
 package com.smartERP.Backend.DTOs;
 
+import com.smartERP.Backend.Entities.Voucher.VoucherStatus;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -11,9 +12,9 @@ public class VoucherDTO {
     public record VoucherRequest(
             String voucherNumber,
 
-            @NotNull(message = "Voucher type (PAYMENT, RECEIPT, JOURNAL, SALES, or PURCHASE) is required!") VoucherType voucherType,
+            @NotNull(message = "Voucher type (PAYMENT, RECEIPT, JOURNAL, SALES, PURCHASE, CONTRA, CREDIT_NOTE, or DEBIT_NOTE) is required!") VoucherType voucherType,
 
-            @NotNull(message = "Ledger ID is required!") Long ledgerId,
+            @NotNull(message = "Ledger ID is required!") Long ledgerId, Long contraLedgerId,
 
             Long stockId,
 
@@ -38,8 +39,11 @@ public class VoucherDTO {
         private long companyId;
         private String voucherNumber;
         private VoucherType voucherType;
+        private VoucherStatus status;
         private long ledgerId;
         private String ledgerAccountName;
+        private long contraLedgerId;
+        private String contraLedgerAccountName;
         private Long stockId;
         private String stockItemName;
         private Integer quantity;

@@ -45,4 +45,12 @@ public class VoucherController {
                 voucherService.createVoucher(user.getId(), companyId, request),
                 HttpStatus.CREATED);
     }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<VoucherDTO.VoucherResponse> cancelVoucher(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId) {
+        return ResponseEntity.ok(voucherService.cancelVoucher(user.getId(), id, companyId));
+    }
 }

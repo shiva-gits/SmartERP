@@ -1,10 +1,9 @@
 package com.smartERP.Backend.Services;
 
 import com.smartERP.Backend.DTOs.VoucherDTO;
-import com.smartERP.Backend.Entities.Company;
-import com.smartERP.Backend.Entities.Ledger;
-import com.smartERP.Backend.Entities.Stock;
-import com.smartERP.Backend.Entities.Voucher;
+import com.smartERP.Backend.Entities.*;
+import com.smartERP.Backend.Entities.Ledger.AccountType;
+import com.smartERP.Backend.Entities.Voucher.VoucherStatus;
 import com.smartERP.Backend.Entities.Voucher.VoucherType;
 import com.smartERP.Backend.Exceptions.ResourceNotFoundException;
 import com.smartERP.Backend.Repository.LedgerRepository;
@@ -61,6 +60,7 @@ public class VoucherService {
         Long targetCompanyId = company.getId();
 
         Ledger ledger = ledgerService.getOwnedLedgerEntity(userId, request.ledgerId(), targetCompanyId);
+        Ledger contraLedger = null;
 
         String voucherNumber = resolveVoucherNumber(request.voucherNumber(), request.voucherType());
         if (voucherRepository.existsByCompanyIdAndVoucherNumber(targetCompanyId, voucherNumber)) {
@@ -70,65 +70,80 @@ public class VoucherService {
         Stock stock = null;
         Integer qty = request.quantity();
         Double effectiveRate = request.rate();
-        double finalAmount;
-        double updatedBalance;
+        double finalAmount = 0;
 
         switch (request.voucherType()) {
             case PAYMENT -> {
-                if (request.amount() == null || request.amount() <= 0) {
-                    throw new IllegalArgumentException("Amount greater than zero is required for PAYMENT voucher.");
-                }
-                finalAmount = request.amount();
-                updatedBalance = ledger.getBalance() - finalAmount;
+                finalAmount = requirePositiveAmount(request.amount(), "PAYMENT");
+                // Cash/bank outflow reduces debit-normal balance (or increases credit-normal
+                // liability)
+                applySignedDelta(ledger, -finalAmount);
             }
             case RECEIPT -> {
-                if (request.amount() == null || request.amount() <= 0) {
-                    throw new IllegalArgumentException("Amount greater than zero is required for RECEIPT voucher.");
-                }
-                finalAmount = request.amount();
-                updatedBalance = ledger.getBalance() + finalAmount;
+                finalAmount = requirePositiveAmount(request.amount(), "RECEIPT");
+                applySignedDelta(ledger, finalAmount);
             }
             case JOURNAL -> {
-                if (request.amount() == null || request.amount() <= 0) {
-                    throw new IllegalArgumentException("Amount greater than zero is required for JOURNAL voucher.");
+                finalAmount = requirePositiveAmount(request.amount(), "JOURNAL");
+                applySignedDelta(ledger, finalAmount);
+            }
+            case CONTRA -> {
+                if (request.contraLedgerId() == null) {
+                    throw new IllegalArgumentException("contraLedgerId is required for CONTRA voucher.");
                 }
-                finalAmount = request.amount();
-                updatedBalance = ledger.getBalance() + finalAmount;
+                if (request.contraLedgerId().equals(ledger.getId())) {
+                    throw new IllegalArgumentException("Source and contra ledgers must be different.");
+                }
+                contraLedger = ledgerService.getOwnedLedgerEntity(userId, request.contraLedgerId(), targetCompanyId);
+                finalAmount = requirePositiveAmount(request.amount(), "CONTRA");
+                applySignedDelta(ledger, -finalAmount);
+                applySignedDelta(contraLedger, finalAmount);
+                ledgerRepository.save(contraLedger);
             }
             case SALES -> {
-                if (request.stockId() == null || qty == null || qty <= 0) {
-                    throw new IllegalArgumentException(
-                            "Stock ID and positive quantity are required for SALES voucher.");
-                }
+                requireStockAndQty(request.stockId(), qty, "SALES");
                 stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
                 stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, -qty);
                 stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
 
                 effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getSellingPrice();
-                finalAmount = (request.amount() != null && request.amount() > 0)
-                        ? request.amount()
-                        : effectiveRate * qty;
-                updatedBalance = ledger.getBalance() + finalAmount;
+                finalAmount = resolveAmountFromRate(request.amount(), effectiveRate, qty);
+                applySignedDelta(ledger, finalAmount);
             }
             case PURCHASE -> {
-                if (request.stockId() == null || qty == null || qty <= 0) {
-                    throw new IllegalArgumentException(
-                            "Stock ID and positive quantity are required for PURCHASE voucher.");
-                }
+                requireStockAndQty(request.stockId(), qty, "PURCHASE");
                 stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
                 stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, qty);
                 stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
 
                 effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getPurchasePrice();
-                finalAmount = (request.amount() != null && request.amount() > 0)
-                        ? request.amount()
-                        : effectiveRate * qty;
-                updatedBalance = ledger.getBalance() + finalAmount;
+                finalAmount = resolveAmountFromRate(request.amount(), effectiveRate, qty);
+                applySignedDelta(ledger, finalAmount);
             }
-            default -> throw new IllegalArgumentException("Unsupported voucher type: " + request.voucherType());
+            case CREDIT_NOTE -> {
+                // Sales return: stock comes back in, ledger balance decreases
+                requireStockAndQty(request.stockId(), qty, "CREDIT_NOTE");
+                stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
+                stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, qty);
+                stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
+
+                effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getSellingPrice();
+                finalAmount = resolveAmountFromRate(request.amount(), effectiveRate, qty);
+                applySignedDelta(ledger, -finalAmount);
+            }
+            case DEBIT_NOTE -> {
+                // Purchase return: stock goes out, ledger balance decreases
+                requireStockAndQty(request.stockId(), qty, "DEBIT_NOTE");
+                stock = stockService.getOwnedStockEntity(userId, request.stockId(), targetCompanyId);
+                stockService.adjustQuantity(userId, stock.getId(), targetCompanyId, -qty);
+                stock = stockService.getOwnedStockEntity(userId, stock.getId(), targetCompanyId);
+
+                effectiveRate = (effectiveRate != null) ? effectiveRate : stock.getPurchasePrice();
+                finalAmount = resolveAmountFromRate(request.amount(), effectiveRate, qty);
+                applySignedDelta(ledger, -finalAmount);
+            }
         }
 
-        ledger.setBalance(updatedBalance);
         ledgerRepository.save(ledger);
 
         LocalDateTime txnDate = (request.transactionDate() != null)
@@ -143,10 +158,12 @@ public class VoucherService {
                 .company(company)
                 .voucherNumber(voucherNumber)
                 .voucherType(request.voucherType())
+                .status(VoucherStatus.POSTED)
                 .amount(finalAmount)
                 .transactionDate(txnDate)
                 .description(cleanDescription)
                 .ledger(ledger)
+                .contraLedger(contraLedger)
                 .stock(stock)
                 .quantity(qty)
                 .rate(effectiveRate)
@@ -155,15 +172,105 @@ public class VoucherService {
         return mapToResponse(voucherRepository.save(voucher));
     }
 
+    public VoucherDTO.VoucherResponse cancelVoucher(long userId, Long id, Long companyId) {
+        Company company = resolveCompany(userId, companyId);
+        Long targetCompanyId = company.getId();
+
+        Voucher voucher = voucherRepository.findByIdAndCompanyId(id, targetCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No Voucher is present with the Id: " + id));
+
+        if (voucher.getStatus() == VoucherStatus.CANCELLED) {
+            throw new IllegalStateException("Voucher is already cancelled: " + voucher.getVoucherNumber());
+        }
+
+        double amt = voucher.getAmount();
+        Ledger ledger = voucher.getLedger();
+
+        switch (voucher.getVoucherType()) {
+            case PAYMENT -> applySignedDelta(ledger, amt);
+            case RECEIPT, JOURNAL -> applySignedDelta(ledger, -amt);
+            case CONTRA -> {
+                applySignedDelta(ledger, amt);
+                if (voucher.getContraLedger() != null) {
+                    applySignedDelta(voucher.getContraLedger(), -amt);
+                    ledgerRepository.save(voucher.getContraLedger());
+                }
+            }
+            case SALES -> {
+                applySignedDelta(ledger, -amt);
+                if (voucher.getStock() != null && voucher.getQuantity() != null) {
+                    stockService.adjustQuantity(userId, voucher.getStock().getId(), targetCompanyId,
+                            voucher.getQuantity());
+                }
+            }
+            case PURCHASE -> {
+                applySignedDelta(ledger, -amt);
+                if (voucher.getStock() != null && voucher.getQuantity() != null) {
+                    stockService.adjustQuantity(userId, voucher.getStock().getId(), targetCompanyId,
+                            -voucher.getQuantity());
+                }
+            }
+            case CREDIT_NOTE -> {
+                applySignedDelta(ledger, amt);
+                if (voucher.getStock() != null && voucher.getQuantity() != null) {
+                    stockService.adjustQuantity(userId, voucher.getStock().getId(), targetCompanyId,
+                            -voucher.getQuantity());
+                }
+            }
+            case DEBIT_NOTE -> {
+                applySignedDelta(ledger, amt);
+                if (voucher.getStock() != null && voucher.getQuantity() != null) {
+                    stockService.adjustQuantity(userId, voucher.getStock().getId(), targetCompanyId,
+                            voucher.getQuantity());
+                }
+            }
+        }
+
+        ledgerRepository.save(ledger);
+        voucher.setStatus(VoucherStatus.CANCELLED);
+        return mapToResponse(voucherRepository.save(voucher));
+    }
+
+    private void applySignedDelta(Ledger ledger, double signedAmount) {
+        boolean isDebitNormal = ledger.getAccountType() == AccountType.ASSET
+                || ledger.getAccountType() == AccountType.EXPENSE;
+        double delta = isDebitNormal ? signedAmount : -signedAmount;
+        ledger.setBalance(ledger.getBalance() + delta);
+    }
+
+    private double requirePositiveAmount(Double amount, String type) {
+        if (amount == null || amount <= 0) {
+            throw new IllegalArgumentException("Amount greater than zero is required for " + type + " voucher.");
+        }
+        return amount;
+    }
+
+    private void requireStockAndQty(Long stockId, Integer qty, String type) {
+        if (stockId == null || qty == null || qty <= 0) {
+            throw new IllegalArgumentException("Stock ID and positive quantity are required for " + type + " voucher.");
+        }
+    }
+
+    private double resolveAmountFromRate(Double requestedAmount, double rate, int qty) {
+        if (requestedAmount != null && requestedAmount > 0) {
+            return requestedAmount;
+        }
+        return rate * qty;
+    }
+
     public VoucherDTO.VoucherResponse mapToResponse(Voucher voucher) {
         Stock voucherStock = voucher.getStock();
+        Ledger contra = voucher.getContraLedger();
         return VoucherDTO.VoucherResponse.builder()
                 .id(voucher.getId())
                 .companyId(voucher.getCompany().getId())
                 .voucherNumber(voucher.getVoucherNumber())
                 .voucherType(voucher.getVoucherType())
+                .status(voucher.getStatus())
                 .ledgerId(voucher.getLedger().getId())
                 .ledgerAccountName(voucher.getLedger().getAccountName())
+                .contraLedgerId(contra != null ? contra.getId() : null)
+                .contraLedgerAccountName(contra != null ? contra.getAccountName() : null)
                 .stockId(voucherStock != null ? voucherStock.getId() : null)
                 .stockItemName(voucherStock != null ? voucherStock.getItemName() : null)
                 .quantity(voucher.getQuantity())
@@ -184,8 +291,11 @@ public class VoucherService {
             case PAYMENT -> "PAY";
             case RECEIPT -> "RCP";
             case JOURNAL -> "JRN";
+            case CONTRA -> "CNT";
             case SALES -> "SAL";
             case PURCHASE -> "PUR";
+            case CREDIT_NOTE -> "CRN";
+            case DEBIT_NOTE -> "DBN";
         };
         String shortId = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return prefix + "-" + shortId;

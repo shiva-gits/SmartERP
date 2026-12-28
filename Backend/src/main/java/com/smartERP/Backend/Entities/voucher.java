@@ -25,6 +25,11 @@ public class Voucher {
     @Column(name = "voucher_type", nullable = false)
     private VoucherType voucherType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    @Builder.Default
+    private VoucherStatus status = VoucherStatus.POSTED;
+
     @Column(nullable = false)
     private double amount;
 
@@ -36,6 +41,10 @@ public class Voucher {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ledger_id", nullable = false)
     private Ledger ledger;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "contra_ledger_id")
+    private Ledger contraLedger;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "stock_id")
@@ -54,9 +63,16 @@ public class Voucher {
         if (this.transactionDate == null) {
             this.transactionDate = LocalDateTime.now();
         }
+        if (this.status == null) {
+            this.status = VoucherStatus.POSTED;
+        }
     }
 
     public enum VoucherType {
-        PAYMENT, RECEIPT, JOURNAL, SALES, PURCHASE
+        PAYMENT, RECEIPT, JOURNAL, CONTRA, SALES, PURCHASE, CREDIT_NOTE, DEBIT_NOTE
+    }
+
+    public enum VoucherStatus {
+        POSTED, CANCELLED
     }
 }
